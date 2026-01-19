@@ -1,0 +1,102 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# -----------------------------
+# Parameters
+# -----------------------------
+N = 100        # number of intervals
+Vb = 0.5        # applied bias (normalized)
+tol = 1e-6      # convergence tolerance
+max_iter = 10000
+
+dx = 1.0 / N  #L = 1
+dx2 = dx * dx
+
+# -----------------------------
+# Grid
+# -----------------------------
+x = np.linspace(0, 1, N + 1)
+
+# -----------------------------
+# Initial guess for potential
+# -----------------------------
+psi = np.zeros(N + 1)
+psi[0] = 0.0      # left boundary
+psi[-1] = Vb      # right boundary (bias)
+
+# -----------------------------
+# Poisson matrix (constant)
+# -----------------------------
+A = -2 * np.eye(N - 1)
+A += np.eye(N - 1, k=1)
+A += np.eye(N - 1, k=-1)
+
+# -----------------------------
+# Gummel iteration
+# -----------------------------
+for k in range(max_iter):
+    psi_old = psi.copy()
+
+    # Electron density (normalized)
+    n = np.exp(psi_old)
+    #n = np.ones_like(psi_old)
+
+
+    # RHS vector
+    b = -dx2 * (n[1:-1] - 1.0)
+
+    # Boundary contributions
+    b[0]  -= psi[0]
+    b[-1] -= psi[-1]
+
+    # Solve linear system
+    psi[1:-1] = np.linalg.solve(A, b)
+
+    # Convergence check
+    if np.max(np.abs(psi - psi_old)) < tol:
+        print(f"Converged in {k+1} iterations")
+        break
+else:
+    print("Did not converge")
+
+# -----------------------------
+# Electric field and density
+# -----------------------------
+E = -np.gradient(psi, dx)   # normalized electric field
+n = np.exp(psi)             # normalized electron density
+#n = np.ones_like(psi_old)
+# -----------------------------
+# Plot 1: Potential ψ(x)
+# -----------------------------
+plt.figure()
+plt.plot(x, psi, 'b-o', markersize=4, label='ψ(x)')
+plt.xlabel("x (normalized)")
+plt.ylabel("ψ (normalized potential)")
+plt.title("Electrostatic Potential vs x")
+plt.grid(True)
+plt.legend()
+plt.show()
+
+# -----------------------------
+# Plot 2: Electric Field E(x)
+# -----------------------------
+plt.figure()
+plt.plot(x, E, 'r-', label='E(x)')
+plt.xlabel("x (normalized)")
+plt.ylabel("E (normalized)")
+plt.title("Electric Field vs x")
+plt.grid(True)
+plt.legend()
+plt.show()
+
+# -----------------------------
+# Plot 3: Electron Density n(x)
+# -----------------------------
+plt.figure()
+plt.plot(x, n, 'g-', label='n(x)')
+plt.xlabel("x (normalized)")
+plt.ylabel("n (normalized electron density)")
+plt.title("Electron Density vs x")
+plt.grid(True)
+plt.legend()
+plt.show()
